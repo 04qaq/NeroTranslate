@@ -14,14 +14,5 @@ def route(text: str) -> str:
       2. 仅为单个英文单词(可含连字符) → dict
       3. 其余所有情况 → ai
     """
-    stripped = text.strip()
-    if not stripped:
-        return "ai"
-
-    if contains_chinese(stripped):
-        return "ai"
-
-    if is_single_english_word(stripped):
-        return "dict"
-
+    # TODO: 临时全部走 AI, 待词典完成后恢复
     return "ai"

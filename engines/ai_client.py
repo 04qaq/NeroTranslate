@@ -1,19 +1,25 @@
-"""AI 翻译客户端 — OpenAI 兼容接口.
+"""AI 翻译客户端 — llama.cpp OpenAI 兼容接口.
 
-本模块为 AI 翻译功能预留接口，遵循 OpenAI Chat Completions API 规范.
-接入任意兼容 OpenAI 格式的服务 (Ollama, vLLM, DeepSeek, OpenAI 等) 即可工作.
-
-第一阶段不执行实际 HTTP 调用，仅定义接口和数据结构.
-第二阶段接入 httpx 实现真正的请求与流式解析.
+通过 httpx 调用 llama.cpp server 的 /chat/completions 端点,
+支持同步、异步和流式翻译.
 """
 
 from __future__ import annotations
 
+import json as _json
 from collections.abc import AsyncIterator, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
+import httpx
+
+from utils.logger import log
+
 DEFAULT_SYSTEM_PROMPT = "你是专业翻译器。只输出翻译结果。不要解释。"
+
+
+class TranslationError(Exception):
+    """AI 翻译失败时抛出."""
 
 
 @dataclass
@@ -47,7 +53,6 @@ class AIConfig:
 
     @property
     def chat_endpoint(self) -> str:
-        """返回完整的 /chat/completions URL."""
         base = self.base_url.rstrip("/")
         return f"{base}/chat/completions"
 
@@ -60,9 +65,7 @@ class AITranslator:
             base_url="http://127.0.0.1:8080/v1",
             model="Hy-MT2-1.8B",
         ))
-        # 同步
         result = client.translate("Hello world")
-        # 流式
         for chunk in client.translate_stream("Hello world"):
             print(chunk, end="")
     """
@@ -74,14 +77,12 @@ class AITranslator:
     def config(self) -> AIConfig:
         return self._config
 
-    # ── 同步接口 ──
+    # ── 同步 ──
 
     def translate(self, text: str) -> str:
-        """同步翻译，返回完整结果.
-
-        第二阶段实现:
-            import httpx
-            with httpx.Client(timeout=30) as client:
+        """同步翻译，返回完整结果."""
+        try:
+            with httpx.Client(timeout=30.0) as client:
                 resp = client.post(
                     self._config.chat_endpoint,
                     headers=self._config.to_headers(),
@@ -90,17 +91,21 @@ class AITranslator:
                 resp.raise_for_status()
                 data = resp.json()
                 return data["choices"][0]["message"]["content"]
-        """
-        raise NotImplementedError("AI 翻译将在第二阶段接入")
+        except httpx.ConnectError as e:
+            raise TranslationError(f"无法连接 AI 服务器: {e}") from e
+        except httpx.ConnectTimeout as e:
+            raise TranslationError("连接 AI 服务器超时") from e
+        except httpx.HTTPStatusError as e:
+            raise TranslationError(f"AI 服务器返回错误 {e.response.status_code}") from e
+        except KeyError as e:
+            raise TranslationError(f"AI 响应格式异常: {e}") from e
 
-    # ── 异步接口 ──
+    # ── 异步 ──
 
     async def translate_async(self, text: str) -> str:
-        """异步翻译，返回完整结果.
-
-        第二阶段实现:
-            import httpx
-            async with httpx.AsyncClient(timeout=30) as client:
+        """异步翻译，返回完整结果."""
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.post(
                     self._config.chat_endpoint,
                     headers=self._config.to_headers(),
@@ -109,17 +114,21 @@ class AITranslator:
                 resp.raise_for_status()
                 data = resp.json()
                 return data["choices"][0]["message"]["content"]
-        """
-        raise NotImplementedError("AI 翻译将在第二阶段接入")
+        except httpx.ConnectError as e:
+            raise TranslationError(f"无法连接 AI 服务器: {e}") from e
+        except httpx.ConnectTimeout as e:
+            raise TranslationError("连接 AI 服务器超时") from e
+        except httpx.HTTPStatusError as e:
+            raise TranslationError(f"AI 服务器返回错误 {e.response.status_code}") from e
+        except KeyError as e:
+            raise TranslationError(f"AI 响应格式异常: {e}") from e
 
-    # ── 流式接口 ──
+    # ── 流式 ──
 
     def translate_stream(self, text: str) -> Iterator[str]:
-        """流式翻译，逐 token 返回.
-
-        第二阶段实现:
-            import httpx
-            with httpx.Client(timeout=60) as client:
+        """流式翻译，逐 token 返回."""
+        try:
+            with httpx.Client(timeout=60.0) as client:
                 with client.stream(
                     "POST",
                     self._config.chat_endpoint,
@@ -130,23 +139,27 @@ class AITranslator:
                     for line in resp.iter_lines():
                         if line.startswith("data: "):
                             data_str = line[6:]
-                            if data_str == "[DONE]":
+                            if data_str.strip() == "[DONE]":
                                 break
-                            import json
-                            data = json.loads(data_str)
-                            delta = data["choices"][0].get("delta", {})
-                            content = delta.get("content", "")
-                            if content:
-                                yield content
-        """
-        raise NotImplementedError("AI 翻译将在第二阶段接入")
+                            try:
+                                data = _json.loads(data_str)
+                                delta = data["choices"][0].get("delta", {})
+                                content = delta.get("content", "")
+                                if content:
+                                    yield content
+                            except (_json.JSONDecodeError, KeyError, IndexError):
+                                continue
+        except httpx.ConnectError as e:
+            raise TranslationError(f"无法连接 AI 服务器: {e}") from e
+        except httpx.ConnectTimeout as e:
+            raise TranslationError("连接 AI 服务器超时") from e
+        except httpx.HTTPStatusError as e:
+            raise TranslationError(f"AI 服务器返回错误 {e.response.status_code}") from e
 
     async def translate_stream_async(self, text: str) -> AsyncIterator[str]:
-        """异步流式翻译.
-
-        第二阶段实现:
-            import httpx
-            async with httpx.AsyncClient(timeout=60) as client:
+        """异步流式翻译."""
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
                 async with client.stream(
                     "POST",
                     self._config.chat_endpoint,
@@ -157,16 +170,22 @@ class AITranslator:
                     async for line in resp.aiter_lines():
                         if line.startswith("data: "):
                             data_str = line[6:]
-                            if data_str == "[DONE]":
+                            if data_str.strip() == "[DONE]":
                                 break
-                            import json
-                            data = json.loads(data_str)
-                            delta = data["choices"][0].get("delta", {})
-                            content = delta.get("content", "")
-                            if content:
-                                yield content
-        """
-        raise NotImplementedError("AI 翻译将在第二阶段接入")
+                            try:
+                                data = _json.loads(data_str)
+                                delta = data["choices"][0].get("delta", {})
+                                content = delta.get("content", "")
+                                if content:
+                                    yield content
+                            except (_json.JSONDecodeError, KeyError, IndexError):
+                                continue
+        except httpx.ConnectError as e:
+            raise TranslationError(f"无法连接 AI 服务器: {e}") from e
+        except httpx.ConnectTimeout as e:
+            raise TranslationError("连接 AI 服务器超时") from e
+        except httpx.HTTPStatusError as e:
+            raise TranslationError(f"AI 服务器返回错误 {e.response.status_code}") from e
 
 
 # ── 工厂函数 ──

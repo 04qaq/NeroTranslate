@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from utils.logger import log as _log
 from utils.text_utils import truncate
 
 # ── 样式常量 ──
@@ -80,6 +81,7 @@ class PopupWindow(QWidget):
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_auto_close)
+        self._is_streaming = False
 
         self._setup_ui()
         self._setup_window_flags()
@@ -145,16 +147,16 @@ class PopupWindow(QWidget):
     # ── 公共接口 ──
 
     def show_loading(self, source_text: str) -> None:
-        """显示加载状态."""
+        """显示加载状态 (不启动自动关闭, 等待流式完成)."""
+        self._is_streaming = True
         self._source_label.setText(f"原文: {truncate(source_text, 200)}")
         self._source_label.show()
         self._separator.show()
         self._result_label.setText("翻译中…")
         self._result_label.setStyleSheet(LOADING_STYLE)
-        self._status_label.setText("")
+        self._status_label.setText("AI 翻译中…")
         self._position_near_cursor()
         self.show()
-        self._start_auto_close()
 
     def show_dict_result(self, source_text: str, result: dict) -> None:
         """显示词典结果."""
@@ -193,8 +195,39 @@ class PopupWindow(QWidget):
     def append_ai_chunk(self, chunk: str) -> None:
         """流式追加翻译文本."""
         current = self._result_label.text()
-        self._result_label.setText(current + chunk)
+        _log.info("[Popup] append_ai_chunk: current=%r, chunk=%r", current, chunk)
+        # 首个 chunk 替换掉 "翻译中…" 占位
+        if current == "翻译中…":
+            self._result_label.setText(chunk)
+        else:
+            self._result_label.setText(current + chunk)
         self.adjustSize()
+
+    def finish_streaming(self) -> None:
+        """流式翻译完成，切换样式并启动自动关闭."""
+        self._is_streaming = False
+        self._result_label.setStyleSheet(RESULT_STYLE)
+        self._status_label.setText("AI 翻译")
+        self.adjustSize()
+        self._start_auto_close()
+
+    def show_error(self, message: str) -> None:
+        """显示错误信息."""
+        self._is_streaming = False
+        self._source_label.hide()
+        self._separator.hide()
+        self._result_label.setText(message)
+        self._result_label.setStyleSheet("""
+            QLabel {
+                color: #f38ba8;
+                font-size: 13px;
+                padding: 4px;
+            }
+        """)
+        self._status_label.setText("错误")
+        self._position_near_cursor()
+        self.show()
+        self._start_auto_close()
 
     def show_phase1_demo(self, source_text: str, engine: str) -> None:
         """第一阶段演示: 展示获取到的文本和路由结果."""
@@ -258,10 +291,12 @@ class PopupWindow(QWidget):
         super().enterEvent(event)
 
     def leaveEvent(self, event) -> None:
-        """鼠标移出恢复计时."""
-        self._timer.start(self._auto_close_ms)
+        """鼠标移出恢复计时 (流式中不启动)."""
+        if not self._is_streaming:
+            self._timer.start(self._auto_close_ms)
         super().leaveEvent(event)
 
     def hideEvent(self, event) -> None:
+        self._is_streaming = False
         self._timer.stop()
         super().hideEvent(event)

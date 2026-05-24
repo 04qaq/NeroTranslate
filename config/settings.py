@@ -25,7 +25,7 @@ DEFAULT_SYSTEM_PROMPT = "你是专业翻译器。只输出翻译结果。不要�
 
 @dataclass
 class Settings:
-    hotkey: str = "Ctrl+Tab+1"
+    hotkey: str = "Ctrl+`"
     auto_close_ms: int = 5000
     autostart: bool = False
     translation_enabled: bool = True
@@ -39,6 +39,14 @@ class Settings:
     ai_system_prompt: str = DEFAULT_SYSTEM_PROMPT
     ai_temperature: float = 0.3
     ai_max_tokens: int = 2048
+
+    # ── llama.cpp 本地服务器配置 ──
+    llama_server_path: str = r"D:\Program Files\llama-bin-win-cuda-13.1-x64\llama-server.exe"
+    llama_model_path: str = r"D:\Program Files\llama-bin-win-cuda-13.1-x64\models\Hy-MT2-1.8B-Q4_K_M.gguf"
+    llama_port: int = 8080
+    llama_host: str = "127.0.0.1"
+    llama_ngl: int = 99
+    llama_context_size: int = 4096
 
     @classmethod
     def load(cls) -> Settings:

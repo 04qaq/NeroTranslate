@@ -33,6 +33,7 @@ VK_MAP.update({
     "F4": win32con.VK_F4, "F5": win32con.VK_F5, "F6": win32con.VK_F6,
     "F7": win32con.VK_F7, "F8": win32con.VK_F8, "F9": win32con.VK_F9,
     "F10": win32con.VK_F10, "F11": win32con.VK_F11, "F12": win32con.VK_F12,
+    "`": 0xC0,
 })
 
 
@@ -58,7 +59,7 @@ class HotkeyManager(QObject):
 
     triggered = Signal()
 
-    def __init__(self, hotkey_str: str = "Ctrl+Alt+Q", parent: QObject | None = None):
+    def __init__(self, hotkey_str: str = "Ctrl+`", parent: QObject | None = None):
         super().__init__(parent)
         self._hotkey_str = hotkey_str
         self._mods, self._vk = parse_hotkey(hotkey_str)
@@ -124,7 +125,7 @@ class HotkeyEventFilter(QAbstractNativeEventFilter):
         return False, 0
 
 
-def install_hotkey(app: QApplication, hotkey_str: str = "Ctrl+Alt+Q") -> tuple[HotkeyManager, HotkeyEventFilter]:
+def install_hotkey(app: QApplication, hotkey_str: str = "Ctrl+`") -> tuple[HotkeyManager, HotkeyEventFilter]:
     mgr = HotkeyManager(hotkey_str)
     mgr.register()
     filt = HotkeyEventFilter({mgr.hotkey_id: mgr})

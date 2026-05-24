@@ -45,7 +45,7 @@ uv run python app.py
 ### 4. 使用
 
 1. 在任意软件中选中文本
-2. 按下 `Ctrl + Tab + 1`
+2. 按下 `Ctrl + Caps`
 3. 翻译结果在鼠标附近弹出，5 秒后自动关闭
 
 ## 配置
@@ -54,7 +54,7 @@ uv run python app.py
 
 ```json
 {
-  "hotkey": "Ctrl+Tab+1",
+  "hotkey": "Ctrl+`",
   "auto_close_ms": 5000,
   "translation_enabled": true,
   "ai_endpoint": "http://127.0.0.1:8080/v1",
@@ -67,7 +67,7 @@ uv run python app.py
 
 | 配置项 | 说明 |
 |--------|------|
-| `hotkey` | 全局快捷键，格式 `Ctrl+Shift+T` |
+| `hotkey` | 全局快捷键，格式 `Ctrl+`` |
 | `auto_close_ms` | 弹窗自动关闭时间 (毫秒) |
 | `translation_enabled` | 是否启用翻译 |
 | `ai_endpoint` | AI API 地址 (llama.cpp 默认 `http://127.0.0.1:8080/v1`) |

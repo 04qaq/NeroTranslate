@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal, QObject
+from PySide6.QtCore import Qt, Signal, QObject
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
@@ -44,25 +44,30 @@ class SystemTray(QSystemTrayIcon):
         self.setIcon(_tray_icon())
         self.setToolTip("Nero Translate")
 
-        menu = QMenu()
+        self._menu = QMenu()
+        self._menu.setAttribute(Qt.WA_DeleteOnClose)
 
         self._toggle_action = QAction("暂停翻译")
         self._toggle_action.triggered.connect(self._on_toggle)
-        menu.addAction(self._toggle_action)
+        self._menu.addAction(self._toggle_action)
 
-        menu.addSeparator()
+        self._close_action = QAction("关闭软件")
+        self._close_action.triggered.connect(self._on_quit)
+        self._menu.addAction(self._close_action)
 
-        settings_action = QAction("设置")
-        settings_action.triggered.connect(lambda: self.open_settings.emit())
-        menu.addAction(settings_action)
+        self._menu.addSeparator()
 
-        menu.addSeparator()
+        self._settings_action = QAction("设置")
+        self._settings_action.triggered.connect(lambda: self.open_settings.emit())
+        self._menu.addAction(self._settings_action)
 
-        quit_action = QAction("退出")
-        quit_action.triggered.connect(self._on_quit)
-        menu.addAction(quit_action)
+        self._menu.addSeparator()
 
-        self.setContextMenu(menu)
+        self._quit_action = QAction("退出")
+        self._quit_action.triggered.connect(self._on_quit)
+        self._menu.addAction(self._quit_action)
+
+        self.setContextMenu(self._menu)
         self.show()
 
         log.info("系统托盘已创建")
