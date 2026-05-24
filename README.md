@@ -2,6 +2,8 @@
 
 A lightweight Windows text-selection translator. Select text anywhere, press a hotkey, and get translations in a floating popup — powered by local llama.cpp.
 
+[Features](#features) · [Quick Start](#quick-start) · [Configuration](#configuration) · [Switching Models](#switching-models) · [How It Works](#how-it-works) · [Project Structure](#project-structure) · [中文](README_CN.md)
+
 ## Features
 
 - **Global hotkey** — works in any application (browser, IDE, PDF, chat, etc.)
