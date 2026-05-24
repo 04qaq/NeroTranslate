@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from utils.text_utils import contains_chinese, is_single_english_word
-
 
 def route(text: str) -> str:
     """

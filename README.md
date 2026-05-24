@@ -1,56 +1,68 @@
 # Nero Translate
 
-Windows 轻量级划词翻译工具。选中文本，按下全局快捷键，翻译结果在鼠标旁弹出。
+A lightweight Windows text-selection translator. Select text anywhere, press a hotkey, and get translations in a floating popup — powered by local llama.cpp.
 
-## 特性
+## Features
 
-- 全局快捷键触发，任意软件中可用
-- 自动路由：单英文单词 → 本地词典，中文/句子 → AI 翻译
-- 无边框悬浮弹窗，不抢焦点，自动关闭
-- 系统托盘常驻，低资源占用
-- AI 翻译基于本地 llama.cpp，完全离线
+- **Global hotkey** — works in any application (browser, IDE, PDF, chat, etc.)
+- **Local AI** — no internet required, runs llama.cpp offline
+- **Auto-start server** — launches llama-server automatically on startup
+- **Floating popup** — borderless, always-on-top, never steals focus, auto-closes
+- **Streaming output** — see translations appear token by token
+- **System tray** — runs quietly in the background
 
-## 技术栈
+## Tech Stack
 
-| 领域 | 方案 |
-|------|------|
-| 语言 | Python 3.11+ |
-| GUI | PySide6 |
-| 系统交互 | pywin32 |
-| 本地词典 | ECDICT-SQLITE |
-| AI 推理 | llama.cpp (OpenAI 兼容 Server) |
-| 包管理 | uv |
+| Area | Stack |
+|------|-------|
+| Language | Python 3.11+ |
+| GUI | PySide6 (Qt) |
+| System API | pywin32 |
+| AI Engine | llama.cpp (OpenAI-compatible server) |
+| HTTP Client | httpx |
+| Package Manager | uv |
 
-## 快速开始
+## Quick Start
 
-### 1. 安装依赖
+### 1. Clone & Install
 
 ```bash
+git clone git@github.com:04qaq/NeroTranslate.git
+cd NeroTranslate
 uv sync
 ```
 
-### 2. 启动 llama.cpp Server
+### 2. Add llama.cpp & Model
 
-```bash
-cd "D:\Program Files\llama-bin-win-cuda-13.1-x64"
-.\llama-server.exe -m models\Hy-MT2-1.8B-Q4_K_M.gguf --host 127.0.0.1 --port 8080 -ngl 99 -c 4096
+Place the llama.cpp distribution in `llama/` and your GGUF model in `models/`:
+
+```
+NeroTranslate/
+├── llama/
+│   └── llama-server.exe
+├── models/
+│   └── your-model.gguf
 ```
 
-### 3. 运行程序
+Default paths point to `llama/llama-server.exe` and `models/Hy-MT2-1.8B-Q4_K_M.gguf`. You can change these in the config file.
+
+### 3. Run
 
 ```bash
 uv run python app.py
 ```
 
-### 4. 使用
+The app auto-starts llama-server — no manual setup needed.
 
-1. 在任意软件中选中文本
-2. 按下 `Ctrl + Caps`
-3. 翻译结果在鼠标附近弹出，5 秒后自动关闭
+### 4. Translate
 
-## 配置
+1. Select text in any application
+2. Press `` Ctrl + ` ``
+3. Translation appears near your cursor, auto-closes after 5 seconds
 
-配置文件位于 `%APPDATA%/NeroTranslate/config.json`，首次运行自动生成。
+## Configuration
+
+Config file: `%APPDATA%/NeroTranslate/config.json` (auto-generated on first run)
 
 ```json
 {
@@ -59,59 +71,93 @@ uv run python app.py
   "translation_enabled": true,
   "ai_endpoint": "http://127.0.0.1:8080/v1",
   "ai_model": "Hy-MT2-1.8B",
-  "ai_stream": true,
   "ai_temperature": 0.3,
-  "ai_max_tokens": 2048
+  "ai_max_tokens": 2048,
+  "llama_server_path": "llama/llama-server.exe",
+  "llama_model_path": "models/Hy-MT2-1.8B-Q4_K_M.gguf",
+  "llama_port": 8080,
+  "llama_host": "127.0.0.1",
+  "llama_ngl": 99,
+  "llama_context_size": 4096
 }
 ```
 
-| 配置项 | 说明 |
-|--------|------|
-| `hotkey` | 全局快捷键，格式 `Ctrl+`` |
-| `auto_close_ms` | 弹窗自动关闭时间 (毫秒) |
-| `translation_enabled` | 是否启用翻译 |
-| `ai_endpoint` | AI API 地址 (llama.cpp 默认 `http://127.0.0.1:8080/v1`) |
-| `ai_model` | 模型名称 |
-| `ai_temperature` | 生成温度，翻译建议 0.1~0.3 |
-| `ai_stream` | 是否启用流式输出 |
+| Field | Description |
+|-------|-------------|
+| `hotkey` | Global hotkey (format: `Ctrl+Shift+T`) |
+| `auto_close_ms` | Popup auto-close delay (ms) |
+| `translation_enabled` | Enable/disable translation |
+| `ai_temperature` | Sampling temperature (0.1–0.3 for translation) |
+| `llama_server_path` | Path to `llama-server.exe` (relative to project root, or absolute) |
+| `llama_model_path` | Path to `.gguf` model file (relative or absolute) |
+| `llama_port` | HTTP server port |
+| `llama_ngl` | GPU layers to offload (99 = all layers) |
+| `llama_context_size` | Context window size |
 
-## 项目结构
+### Switching Models
+
+Drop a `.gguf` file into `models/`, then update `config.json`:
+
+```json
+"llama_model_path": "models/another-model.gguf",
+"ai_model": "model-internal-name"
+```
+
+Restart the app after changing config.
+
+## How It Works
+
+```
+Select text → Ctrl+` → Capture via Ctrl+C → AI engine
+  → llama.cpp server (HTTP streaming) → Popup shows tokens in real-time
+  → Auto-close after 5s (hover to pause)
+```
+
+## Project Structure
 
 ```
 NeroTranslate/
-├── app.py                  # 程序入口
-├── pyproject.toml          # 项目配置
+├── app.py                     # Entry point
+├── pyproject.toml             # Project metadata
+├── llama/                     # llama.cpp binaries (not tracked)
+├── models/                    # GGUF models (not tracked)
 ├── config/
-│   └── settings.py         # 配置定义与持久化
+│   └── settings.py            # Config schema & persistence
 ├── core/
-│   ├── hotkey.py           # 全局快捷键
-│   ├── clipboard.py        # 剪贴板获取
-│   ├── router.py           # 文本路由
-│   ├── state_manager.py    # 状态机
-│   ├── debounce.py         # 防重复触发
-│   └── focus_guard.py      # 焦点保护
+│   ├── hotkey.py              # Global hotkey
+│   ├── clipboard.py           # Clipboard capture & restore
+│   ├── router.py              # Text routing
+│   ├── state_manager.py       # State machine
+│   ├── debounce.py            # Anti-spam cooldown
+│   ├── focus_guard.py         # Foreground window
+│   ├── llama_server.py        # llama.cpp process manager
+│   └── translation_worker.py  # Background thread worker
 ├── ui/
-│   ├── popup_window.py     # 悬浮弹窗
-│   └── system_tray.py      # 系统托盘
+│   ├── popup_window.py        # Floating popup
+│   └── system_tray.py         # System tray
 ├── engines/
-│   ├── local_dict.py       # 本地词典
-│   └── ai_client.py        # AI 翻译客户端
+│   ├── ai_client.py           # OpenAI-compatible HTTP client
+│   └── local_dict.py          # Local dictionary
 └── utils/
-    ├── text_utils.py       # 文本处理
-    ├── language_detector.py # 语言检测
-    └── logger.py           # 日志
+    ├── text_utils.py          # Text utilities
+    └── logger.py              # Logging
 ```
 
-## 路线图
+## Roadmap
 
-- [x] 全局快捷键 + 剪贴板获取 + 弹窗展示
-- [x] 文本路由 (词典/AI)
-- [x] AI 翻译接口 (llama.cpp)
-- [ ] 本地词典集成 (ECDICT-SQLITE)
-- [ ] 流式翻译显示
-- [ ] 配置界面
-- [ ] 开机启动
+- [x] Global hotkey + clipboard capture + popup
+- [x] AI translation via llama.cpp (auto-start server)
+- [x] Streaming token display
+- [x] System tray
+- [ ] Local dictionary (ECDICT-SQLITE)
+- [ ] Settings UI
+- [ ] Auto-start with Windows
+- [ ] OCR / screenshot translation
 
 ## License
 
 MIT
+
+---
+
+<sub>README in other languages: [中文](README_CN.md)</sub>

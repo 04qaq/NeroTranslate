@@ -180,18 +180,6 @@ class PopupWindow(QWidget):
         self.show()
         self._start_auto_close()
 
-    def show_ai_result(self, source_text: str, translation: str) -> None:
-        """显示 AI 翻译结果."""
-        self._source_label.setText(f"原文: {truncate(source_text, 200)}")
-        self._source_label.show()
-        self._separator.show()
-        self._result_label.setText(translation)
-        self._result_label.setStyleSheet(RESULT_STYLE)
-        self._status_label.setText("AI 翻译")
-        self._position_near_cursor()
-        self.show()
-        self._start_auto_close()
-
     def append_ai_chunk(self, chunk: str) -> None:
         """流式追加翻译文本."""
         current = self._result_label.text()
@@ -228,22 +216,6 @@ class PopupWindow(QWidget):
         self._position_near_cursor()
         self.show()
         self._start_auto_close()
-
-    def show_phase1_demo(self, source_text: str, engine: str) -> None:
-        """第一阶段演示: 展示获取到的文本和路由结果."""
-        self._source_label.setText(f"获取文本: {truncate(source_text, 200)}")
-        self._source_label.show()
-        self._separator.show()
-        self._result_label.setText(f"[第一阶段] 路由到: {engine}\n翻译引擎尚未接入")
-        self._result_label.setStyleSheet(RESULT_STYLE)
-        self._status_label.setText(f"引擎: {engine}")
-        self._position_near_cursor()
-        self.show()
-        self._start_auto_close()
-
-    def show_no_text(self) -> None:
-        """未获取到文本时静默处理 (不弹窗)."""
-        pass
 
     def set_auto_close(self, ms: int) -> None:
         self._auto_close_ms = ms

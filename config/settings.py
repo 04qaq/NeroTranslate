@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any
+
+# 项目根目录 (config/ 的父目录)
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _config_dir() -> Path:
@@ -18,6 +21,14 @@ def _config_dir() -> Path:
 
 def _config_path() -> Path:
     return _config_dir() / "config.json"
+
+
+def resolve_path(path: str) -> str:
+    """相对路径以项目根目录为基准解析，绝对路径原样返回."""
+    p = Path(path)
+    if p.is_absolute():
+        return str(p)
+    return str(_PROJECT_ROOT / p)
 
 
 DEFAULT_SYSTEM_PROMPT = "你是专业翻译器。只输出翻译结果。不要解释。"
@@ -41,8 +52,9 @@ class Settings:
     ai_max_tokens: int = 2048
 
     # ── llama.cpp 本地服务器配置 ──
-    llama_server_path: str = r"D:\Program Files\llama-bin-win-cuda-13.1-x64\llama-server.exe"
-    llama_model_path: str = r"D:\Program Files\llama-bin-win-cuda-13.1-x64\models\Hy-MT2-1.8B-Q4_K_M.gguf"
+    # 相对路径以项目根目录为基准，绝对路径直接使用
+    llama_server_path: str = "llama/llama-server.exe"
+    llama_model_path: str = "models/Hy-MT2-1.8B-Q4_K_M.gguf"
     llama_port: int = 8080
     llama_host: str = "127.0.0.1"
     llama_ngl: int = 99

@@ -14,3 +14,4 @@ nerotranslate = "app:main"
 
 [dependency-groups]
 dev = []
+

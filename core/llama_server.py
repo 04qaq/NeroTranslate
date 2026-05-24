@@ -9,7 +9,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from config.settings import Settings
+from config.settings import Settings, resolve_path
 from utils.logger import log
 
 
@@ -28,10 +28,10 @@ class LlamaServerManager:
         Returns:
             True 若启动成功或已在运行, False 若配置为空或启动失败.
         """
-        server_path = self._settings.llama_server_path
-        model_path = self._settings.llama_model_path
+        server_path = resolve_path(self._settings.llama_server_path)
+        model_path = resolve_path(self._settings.llama_model_path)
 
-        if not server_path:
+        if not self._settings.llama_server_path:
             log.info("llama_server_path 为空，跳过自动启动")
             return False
 

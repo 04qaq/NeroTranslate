@@ -18,6 +18,10 @@ uv.lock
 # Data files (database, cache)
 data/
 
+# llama.cpp binaries and models (large files)
+llama/
+models/
+
 # IDE
 .idea/
 .vscode/
