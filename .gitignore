@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Claude Code config
+.claude/
+
+# Dev documentation
+DEVELOPMENT.md
+pre.md
+
+# Lock file
+uv.lock
+
+# Data files (database, cache)
+data/
+
+# IDE
+.idea/
+.vscode/

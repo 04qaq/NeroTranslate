@@ -1,0 +1,15 @@
+[project]
+name = "nerotranslate"
+version = "0.1.0"
+description = "Windows 轻量级划词翻译工具"
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6>=6.5",
+    "pywin32>=306",
+]
+
+[project.scripts]
+nerotranslate = "app:main"
+
+[dependency-groups]
+dev = []
